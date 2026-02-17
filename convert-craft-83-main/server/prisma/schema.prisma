@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id // ID que vem do Clerk/Auth
+  email     String   @unique
+  credits   Int      @default(15) // Começa com 15
+  planType  String   @default("free") // free, pro, enterprise
+  createdAt DateTime @default(now())
+
+  Sites     Site[]
+  
+  generations GenerationLog[]
+}
+
+model GenerationLog {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  prompt    String
+  cost      Int
+  modelUsed String   // "gemini" ou "groq"
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Site {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  name          String?
+  description   String?
+  content       Json?
+  is_published  Boolean  @default(false)
+  subdomain     String?  @unique  // <--- IMPORTANTE: @unique aqui
+  custom_domain String?
+  published_at  DateTime?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
